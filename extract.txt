@@ -1,0 +1,46 @@
+Extraction script / reproducible agent instructions
+=====================================================
+Do NOT use any signed link, token, or student email in published files.
+Open the chart via the "Open your chart" link on the GA6 page (in a logged-in
+browser session), note the Assignment ID shown on the chart (93e59cbbd1258edd7316c990).
+
+1) Browser step (run in the chart tab via a browser agent / devtools REPL):
+   The chart shows tooltip digit images when a date button is selected.
+   Click each #dates button in turn and export the tooltip <img>:
+
+     const btns=[...document.querySelectorAll('#dates button')];
+     for(let i=0;i<btns.length;i++){
+       btns[i].click();
+       await new Promise(r=>setTimeout(r,150));
+       const img=document.querySelector('#tooltip img');
+       const blob=await (await fetch(img.src)).blob();
+       globalThis['img'+i]=blob; // download each as D01.png ... D12.png
+     }
+
+2) Enlarge and read the digits (local):
+     python3 - << 'PY'
+     from PIL import Image, ImageDraw
+     labels=[f"D{i:02d}" for i in range(1,13)]
+     ims=[]
+     for lab in labels:
+         im=Image.open(f"{lab}.png").convert("RGB")  # 96x33 digit image
+         big=im.resize((im.width*6, im.height*6), Image.NEAREST)
+         canvas=Image.new("RGB",(big.width,big.height+40),"white")
+         ImageDraw.Draw(canvas).text((10,10),lab,fill="red")
+         canvas.paste(big,(0,40)); ims.append(canvas)
+     sheet=Image.new("RGB",(max(i.width for i in ims),sum(i.height for i in ims)),"white")
+     y=0
+     for im in ims: sheet.paste(im,(0,y)); y+=im.height
+     sheet.save("contact.png")  # read each 5-digit number visually
+     PY
+
+3) Cross-check each reading against the plotted bucket
+   (axis: 1 bucket = $5,000; y = 310 - bucket*13):
+   D01 bucket 3 -> 16209, D02 16 -> 78342, D03 14 -> 71423, D04 11 -> 54988,
+   D05 9 -> 46284, D06 16 -> 80030, D07 5 -> 26702, D08 3 -> 16500,
+   D09 17 -> 83685, D10 3 -> 14970, D11 2 -> 10850, D12 16 -> 82094.
+   All readings fall in the correct bucket interval, confirming the digits
+   (the font uses a slashed zero).
+
+4) Write report.json:
+   {"assignment":"93e59cbbd1258edd7316c990","values":{"D01":16209,"D02":78342,"D03":71423,"D04":54988,"D05":46284,"D06":80030,"D07":26702,"D08":16500,"D09":83685,"D10":14970,"D11":10850,"D12":82094}}
